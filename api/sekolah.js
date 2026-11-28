@@ -1,3 +1,5 @@
+import { transformCase } from "../lib/title-case.mjs";
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET");
@@ -6,7 +8,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { path, npsn, keyword } = req.query;
+  const { path, npsn, keyword, case: caseParam } = req.query;
+
+  if (caseParam !== undefined && caseParam !== "title") {
+    return res.status(400).json({ error: "Nilai 'case' tidak didukung. Gunakan 'title'." });
+  }
+
   const targetBaseUrl = process.env.BELAJAR_API_URL;
 
   if (!targetBaseUrl) {
@@ -41,7 +48,13 @@ export default async function handler(req, res) {
       data = { raw: text };
     }
 
-    return res.status(response.status).json(data);
+    const canTransform =
+      caseParam === "title" &&
+      response.status >= 200 &&
+      response.status < 300 &&
+      !(data && typeof data === "object" && "raw" in data);
+    const payload = canTransform ? transformCase(data) : data;
+    return res.status(response.status).json(payload);
   } catch (error) {
     return res.status(500).json({ error: "Gagal menghubungkan ke server pusat.", details: error.message });
   }
