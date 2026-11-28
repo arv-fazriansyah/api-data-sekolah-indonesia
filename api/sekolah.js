@@ -48,7 +48,12 @@ export default async function handler(req, res) {
       data = { raw: text };
     }
 
-    const payload = caseParam === "title" ? transformCase(data) : data;
+    const canTransform =
+      caseParam === "title" &&
+      response.status >= 200 &&
+      response.status < 300 &&
+      !(data && typeof data === "object" && "raw" in data);
+    const payload = canTransform ? transformCase(data) : data;
     return res.status(response.status).json(payload);
   } catch (error) {
     return res.status(500).json({ error: "Gagal menghubungkan ke server pusat.", details: error.message });
