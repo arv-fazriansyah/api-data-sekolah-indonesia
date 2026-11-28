@@ -39,6 +39,36 @@ API publik untuk mendapatkan data satuan pendidikan (SD, SMP, SMA, SMK, dan lain
   }
   ```
 
+  #### Opsi `case=title`
+
+  Secara default response dikembalikan **apa adanya** dari Dapodik, sehingga banyak
+  field berupa HURUF BESAR SEMUA. Tambahkan `case=title` untuk merapikannya:
+
+  ```bash
+  curl -s 'https://api-data-sekolah-indonesia.vercel.app/api/sekolah?npsn=20326575&case=title' | jq
+  ```
+
+  ```json
+  {
+    "nama": "SMP Negeri 1 Brebes",
+    "alamatJalan": "Jl. Jend. Sudirman No.175",
+    "namaKabupaten": "Kab. Brebes"
+  }
+  ```
+
+  Aturan:
+
+  - Tanpa `case` → response raw (kompatibel dengan versi sebelumnya).
+  - `case=title` → teks diubah ke Title Case. Field kode/identitas/kontak
+    (`npsn`, `kode*`, `*Id`, `email`, `website`, `nomorTelepon`, `akreditasi`,
+    `tanggal*`, `lintang`, `bujur`, `rt`, `rw`) **tidak** diubah.
+  - Nilai `case` lain → `400`.
+
+  Singkatan yang dikenali: SD, SMP, SMA, SMK, SLB, MI, MTs, MA, SMAN, SMKN, SMPN,
+  SDN, TK, PAUD, KB, SDIT, PLN, BROADBAND, dan lainnya (lihat
+  `lib/title-case.mjs`). Singkatan lokal yang belum terdaftar akan ikut jadi Title
+  Case; tambahkan ke `ACRONYMS` bila perlu.
+
 ---
 
 ## Penggunaan

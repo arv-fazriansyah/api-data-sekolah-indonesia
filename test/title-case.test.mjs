@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { toTitleCase, transformCase, isProtectedKey } from "../lib/title-case.mjs";
+
+const details = JSON.parse(readFileSync(new URL("./fixtures/details-20326575.json", import.meta.url), "utf8"));
+const search = JSON.parse(readFileSync(new URL("./fixtures/search-smp-negeri-1-brebes.json", import.meta.url), "utf8"));
 
 test("nama sekolah dengan singkatan", () => {
   assert.equal(toTitleCase("SMP NEGERI 1 BREBES"), "SMP Negeri 1 Brebes");
@@ -110,4 +114,55 @@ test("transformCase membiarkan non-string dan tidak memutasi input", () => {
   const snapshot = JSON.parse(JSON.stringify(input));
   assert.deepEqual(transformCase(input), input);
   assert.deepEqual(input, snapshot);
+});
+
+test("response details asli 20326575 ditransformasi benar", () => {
+  const sp = transformCase(details).satuanPendidikan;
+  assert.equal(sp.nama, "SMP Negeri 1 Brebes");
+  assert.equal(sp.bentukPendidikan, "SMP");
+  assert.equal(sp.bentukPendidikanGroup, "SMP Sederajat");
+  assert.equal(sp.jalurPendidikan, "Formal");
+  assert.equal(sp.jenjangPendidikan, "Pendidikan Dasar");
+  assert.equal(sp.programPendidikan, "-");
+  assert.equal(sp.kementerianPembina, "Kementerian Pendidikan Dasar dan Menengah");
+  assert.equal(sp.statusSatuanPendidikan, "Negeri");
+  assert.equal(sp.alamatJalan, "Jl. Jend. Sudirman No.175");
+  assert.equal(sp.namaDusun, "Brebes");
+  assert.equal(sp.sumberListrik, "PLN");
+  assert.equal(sp.aksesInternet, "BROADBAND");
+  assert.equal(sp.namaKecamatan, "Kec. Brebes");
+  assert.equal(sp.namaKabupaten, "Kab. Brebes");
+  assert.equal(sp.namaProvinsi, "Prov. Jawa Tengah");
+  assert.equal(sp.namaProvinsiDagri, "Jawa Tengah");
+  assert.equal(sp.namaNegara, "Indonesia");
+  assert.equal(sp.jenisPendidikan, "Pendidikan Umum");
+
+  assert.equal(sp.npsn, "20326575");
+  assert.equal(sp.satuanPendidikanId, "00036b5a-2df5-e011-8efc-c9d8e662fb1c");
+  assert.equal(sp.kodeWilayah, "032917AI");
+  assert.equal(sp.kodeProvinsiDagri, "33");
+  assert.equal(sp.akreditasi, "A");
+  assert.equal(sp.rt, 6);
+  assert.equal(sp.rw, 19);
+  assert.equal(sp.lintang, -6.8748);
+  assert.equal(sp.email, "smpnegeri1brebes@gmail.com");
+  assert.equal(sp.website, "http://www.smpnegeri1brebes.sch.id");
+  assert.equal(sp.nomorTelepon, "0283671143");
+  assert.equal(sp.tanggalSkPendirian, "1947-06-03T00:00:00Z");
+  assert.equal(transformCase(details).meta.lastUpdatedAt, "2026-10-29T17:06:53.819Z");
+});
+
+test("response search asli tetap array dan tiap item ditransformasi", () => {
+  const out = transformCase(search);
+  assert.ok(Array.isArray(out.data));
+
+  const paguyangan = out.data.find((item) => item.npsn === "20338380");
+  assert.ok(paguyangan, "npsn 20338380 harus ada di fixture");
+  assert.equal(paguyangan.nama, "SMP Negeri 1 Paguyangan");
+  assert.equal(paguyangan.alamatJalan, "Jalan Raya Pagojengan No. 1");
+  assert.equal(paguyangan.npsn, "20338380");
+
+  for (const item of out.data) {
+    assert.notEqual(item.nama, item.nama.toUpperCase(), "masih all-caps: " + item.nama);
+  }
 });
